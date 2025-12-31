@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Trade Size Calculator</title>
+<style>
+  body {
+    background: radial-gradient(circle at top, #1c1f2b, #0b0d16);
+    font-family: Arial, sans-serif;
+    color: #fff;
+    margin: 0;
+    padding: 30px;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #ff7a7a;
+  }
+
+  .container {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    max-width: 1200px;
+    margin: auto;
+  }
+
+  .card {
+    background: linear-gradient(180deg, #22263a, #181b2b);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 0 20px rgba(0,0,0,.5);
+  }
+
+  .card h3 {
+    margin-top: 0;
+    color: #4ee1ff;
+  }
+
+  label {
+    font-size: 13px;
+    color: #aaa;
+  }
+
+  input {
+    width: 100%;
+    padding: 10px;
+    margin: 6px 0 15px;
+    border-radius: 8px;
+    border: none;
+    background: #0d1020;
+    color: #fff;
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .yellow { border: 2px solid #ffd84d; }
+  .green { border: 2px solid #40ff88; }
+  .red { border: 2px solid #ff5c5c; }
+
+  .btn {
+    background: #ff5c5c;
+    border: none;
+    padding: 10px;
+    width: 100%;
+    color: #fff;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  .result-box {
+    background: #0d1020;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+    font-size: 14px;
+  }
+
+  .rr {
+    background: #143d2b;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+
+  .footer-btn {
+    margin: 30px auto 0;
+    display: block;
+    width: 150px;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>Trade Size Calculator</h1>
+
+<div class="container">
+
+  <!-- Capital Allocation -->
+  <div class="card">
+    <h3>📊 Capital Allocation</h3>
+
+    <label>Total Capital (₹)</label>
+    <input id="capital" type="number" value="100000">
+
+    <label>Max Risk % per Trade</label>
+    <input id="riskPercent" class="yellow" type="number" value="5">
+
+    <label>Max Risk Amount (₹)</label>
+    <input id="riskAmount" class="yellow" type="number" readonly>
+  </div>
+
+  <!-- Trade Setup -->
+  <div class="card">
+    <h3>⚡ Trade Setup</h3>
+
+    <label>Stock Name</label>
+    <input value="ABC">
+
+    <label>Entry Price (₹)</label>
+    <input id="entry" type="number" value="100">
+
+    <label>Stop Loss (₹)</label>
+    <input id="stop" type="number" value="98">
+
+    <button class="btn" onclick="resetTrade()">Reset</button>
+  </div>
+
+  <!-- Position Size -->
+  <div class="card">
+    <h3>📦 Position Size</h3>
+
+    <label>Quantity to Buy</label>
+    <input id="qty" class="green" readonly>
+
+    <label>Total Investment</label>
+    <input id="investment" class="red" readonly>
+
+    <div class="result-box" id="formula"></div>
+  </div>
+
+  <!-- RR Targets -->
+  <div class="card">
+    <h3>🎯 R:R Targets</h3>
+
+    <div class="rr" id="rr1"></div>
+    <div class="rr" id="rr2"></div>
+    <div class="rr" id="rr3"></div>
+
+    <label>Put Your Target</label>
+    <input id="manualTarget" class="yellow" type="number" value="110">
+
+    <div class="result-box" id="manualProfit"></div>
+  </div>
+
+</div>
+
+<button class="btn footer-btn" onclick="calculate()">Reset All</button>
+
+<script>
+function calculate() {
+  const capital = +capitalInput.value;
+  const riskPercent = +riskPercentInput.value;
+  const entry = +entryInput.value;
+  const stop = +stopInput.value;
+  const target = +manualTarget.value;
+
+  const riskAmount = capital * (riskPercent / 100);
+  const riskPerShare = Math.abs(entry - stop);
+
+  if (riskPerShare === 0) return;
+
+  const qtyRisk = Math.floor(riskAmount / riskPerShare);
+  const qtyCap = Math.floor(capital / entry);
+  const qty = Math.min(qtyRisk, qtyCap);
+
+  riskAmountInput.value = riskAmount;
+  qtyInput.value = qty;
+  investmentInput.value = "₹" + (qty * entry).toLocaleString();
+
+  formula.innerHTML =
+    `Formula 1: ₹${riskAmount} / ₹${riskPerShare} = ${qtyRisk}<br>
+     Formula 2: ₹${capital} / ₹${entry} = ${qtyCap}<br>
+     <b>MIN(${qtyRisk}, ${qtyCap}) = ${qty}</b> shares`;
+
+  rrBlock(1);
+  rrBlock(2);
+  rrBlock(3);
+
+  manualProfit.innerHTML =
+    `Profit: ₹${((target - entry) * qty).toLocaleString()}`;
+}
+
+function rrBlock(rr) {
+  const risk = Math.abs(entryInput.value - stopInput.value);
+  const target = +entryInput.value + risk * rr;
+  const profit = risk * rr * qtyInput.value;
+
+  document.getElementById("rr" + rr).innerHTML =
+    `R:R 1:${rr}<br>
+     Target = ₹${target}<br>
+     Profit = ₹${profit.toLocaleString()}`;
+}
+
+function resetTrade() {
+  entryInput.value = "";
+  stopInput.value = "";
+}
+
+const capitalInput = document.getElementById("capital");
+const riskPercentInput = document.getElementById("riskPercent");
+const entryInput = document.getElementById("entry");
+const stopInput = document.getElementById("stop");
+const riskAmountInput = document.getElementById("riskAmount");
+const qtyInput = document.getElementById("qty");
+const investmentInput = document.getElementById("investment");
+const formula = document.getElementById("formula");
+const manualTarget = document.getElementById("manualTarget");
+const manualProfit = document.getElementById("manualProfit");
+
+document.querySelectorAll("input").forEach(i => i.addEventListener("input", calculate));
+calculate();
+</script>
+
+</body>
+</html>
